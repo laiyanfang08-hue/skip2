@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SNOW GENE | 滑雪基因测评</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        :root { --indigo: #4F46E5; --dark-bg: #050505; }
+        body { background-color: var(--dark-bg); color: #F0F0F0; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+        
+        /* 瑞士排版装饰 */
+        .grid-lines { position: fixed; inset: 0; background-image: linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 20% 100%; z-index: 1; pointer-events: none; }
+        .grain { position: fixed; inset: 0; z-index: 2; opacity: 0.15; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3%3Ffilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .giant-heading { font-weight: 900; font-size: 5rem; line-height: 0.8; letter-spacing: -0.06em; text-transform: uppercase; }
+        .tiny-text { font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: #666; font-weight: 700; }
+        
+        .status-dot { width: 8px; height: 8px; background: var(--indigo); border-radius: 50%; display: inline-block; box-shadow: 0 0 10px var(--indigo); }
+        .option-card { background: #0D0D0D; border: 1px solid #1A1A1A; transition: all 0.3s ease; cursor: pointer; }
+        .option-card:active { transform: scale(0.97); border-color: var(--indigo); }
+        
+        input::placeholder { color: #333; letter-spacing: 0.2em; }
+        #qrcode img { display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="grid-lines"></div>
+    <div class="grain"></div>
+
+    <div id="app" class="max-w-md mx-auto min-h-screen p-6 relative z-10 flex flex-col">
+        <header class="flex justify-between items-center mb-12 pt-4">
+            <span class="tiny-text">System / SKI-GENE PRO</span>
+            <div v-if="step === 'quiz'" class="w-24 bg-white/5 h-[1px]">
+                <div class="h-full bg-indigo-500 transition-all shadow-[0_0_8px_#4F46E5]" :style="{width: (currentIndex + 1) / 30 * 100 + '%'}"></div>
+            </div>
+        </header>
+
+        <main v-if="step === 'start'" class="flex-1 flex flex-col justify-end pb-20 animate__animated animate__fadeIn">
+            <h1 class="giant-heading mb-8">SKI<br>GENE</h1>
+            <p class="tiny-text text-slate-400 mb-10 leading-relaxed uppercase">深度滑雪人格基因分析<br>ENCRYPTED ACCESS ONLY</p>
+            <button @click="step = 'quiz'" class="w-full py-5 bg-white text-black font-black tracking-[0.4em] uppercase active:bg-indigo-600 active:text-white transition-all">
+                BEGIN ANALYSIS _
+            </button>
+        </main>
+
+        <main v-if="step === 'quiz'" class="flex-1 flex flex-col animate__animated animate__fadeIn">
+            <div class="tiny-text text-indigo-500 mb-4 tracking-[0.5em]">DATA_COLLECTING_{{currentIndex + 1}}</div>
+            <h2 class="text-2xl font-black mb-10 leading-tight italic uppercase tracking-tighter">{{questions[currentIndex].text}}</h2>
+            <div class="space-y-4">
+                <button v-for="(opt, index) in questions[currentIndex].options" @click="selectOption(opt.type)" class="option-card w-full p-5 text-left flex justify-between items-center">
+                    <span class="text-sm font-bold text-slate-300">{{opt.label}}</span>
+                    <span class="tiny-text opacity-20">0{{index+1}}</span>
+                </button>
+            </div>
+        </main>
+
+        <main v-if="step === 'paywall'" class="flex-1 flex flex-col items-center justify-center animate__animated animate__fadeIn">
+            <div class="status-dot mb-6 animate-pulse shadow-[0_0_15px_#4F46E5]"></div>
+            <h2 class="text-xl font-black italic tracking-widest mb-2">REPORT ENCRYPTED</h2>
+            <p class="tiny-text text-slate-500 mb-12 text-center">分析完成，报告已加密锁定<br>请输入当日解锁码查看完整结果</p>
+            
+            <div class="w-full space-y-6">
+                <input v-model="unlockCode" type="text" placeholder="ENTER CODE" class="w-full bg-transparent border-b border-white/20 py-4 text-center tracking-[0.8em] font-black focus:outline-none focus:border-indigo-500 transition-all uppercase">
+                
+                <button @click="verifyCode" class="w-full py-5 bg-indigo-600 text-white font-black tracking-[0.3em] uppercase active:scale-95 transition-all">
+                    解锁报告 / UNLOCK
+                </button>
+
+                <div class="py-8 border border-white/5 bg-white/[0.02] p-6 text-center">
+                    <p class="tiny-text text-indigo-400 mb-4 font-bold">如何获取解锁码？</p>
+                    <a href="https://www.ifdian.net/p/7f4f4ad2393811f1a53a5254001e7c00?utm_source=copylink&utm_medium=link" target="_blank" class="w-full inline-block py-3 bg-white/5 border border-white/10 text-[10px] font-bold tracking-widest hover:bg-white/10 transition-all text-slate-200">
+                        前往爱发电获取解锁码 >
+                    </a>
+                    <p class="text-[9px] text-slate-600 mt-4 leading-relaxed italic">解锁码每日更新，请在支付页【赞助后可见】中查看</p>
+                </div>
+            </div>
+        </main>
+
+        <main v-if="step === 'result'" id="result-page" class="flex-1 flex flex-col pt-2 animate__animated animate__fadeIn">
+            <div class="tiny-text mb-4 text-indigo-500 tracking-[0.5em]">Access Granted / GENE_{{mbtiCode}}</div>
+            
+            <div class="relative w-full h-64 flex justify-center items-center mb-6 overflow-hidden">
+                <div class="absolute w-40 h-40 bg-indigo-600/20 blur-[60px] rounded-full"></div>
+                <img :src="resultData.image" class="h-full object-contain relative z-10 drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)]">
+            </div>
+
+            <h1 class="giant-heading text-6xl mb-1">{{mbtiCode}}</h1>
+            <h2 class="text-xl font-black tracking-widest uppercase mb-6 text-indigo-500">{{resultData.name}}</h2>
+            
+            <p class="text-[12px] leading-relaxed text-slate-400 tracking-widest uppercase mb-8 border-t border-white/5 pt-6">
+                {{resultData.desc}}
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 mb-10">
+                <div class="p-3 border border-white/5 bg-white/[0.01]">
+                    <div class="tiny-text mb-1 !text-indigo-400">匹配 / Partner</div>
+                    <div class="text-xs font-bold italic">{{resultData.partner}}</div>
+                </div>
+                <div class="p-3 border border-white/5 bg-white/[0.01]">
+                    <div class="tiny-text mb-1 !text-red-900">避开 / Avoid</div>
+                    <div class="text-xs font-bold italic text-red-900">{{resultData.avoid}}</div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-6 border-t border-white/10 flex justify-between items-center pb-8">
+                <div class="text-left">
+                    <div class="flex items-center mb-1">
+                        <span class="status-dot scale-75 mr-2"></span>
+                        <span class="tiny-text !text-[10px] tracking-[0.3em] font-bold text-slate-100">滑雪基因测评</span>
+                    </div>
+                    <div class="tiny-text !text-[7px] text-slate-600 uppercase">Identify your style // 2026 EDITION</div>
+                </div>
+                
+                <div class="bg-white p-1 rounded-sm">
+                    <div id="qrcode"></div> 
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, nextTick } = Vue;
+        createApp({
+            setup() {
+                const step = ref('start');
+                const currentIndex = ref(0);
+                const unlockCode = ref('');
+                const scores = ref({ E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+
+                // 动态生成解锁码逻辑：SNOW + 月份 + 日期 (如 SNOW0416)
+                const getDynamicCode = () => {
+                    const now = new Date();
+                    const month = (now.getMonth() + 1).toString().padStart(2, '0');
+                    const day = now.getDate().toString().padStart(2, '0');
+                    return "SNOW" + month + day;
+                };
+
+                const personalityMap = {
+                    'ESTJ': { name: '雪场指挥官', image: 'https://www.16personalities.com/static/images/personality-types/avatars/estj-executive.png', desc: '你是秩序的化身，追求最高效的技术迭代，是雪场逻辑的守护者。', partner: 'ISTJ', avoid: 'ENFP' },
+                    'ISTJ': { name: '冷酷巡逻员', image: 'https://www.16personalities.com/static/images/personality-types/avatars/istj-logistician.png', desc: '冷静可靠。日复一日打磨同一个标准动作，信任扎实的基本功。', partner: 'ESTJ', avoid: 'ESFP' },
+                    'ESFJ': { name: '缆车社交家', image: 'https://www.16personalities.com/static/images/personality-types/avatars/esfj-consul.png', desc: '热衷组织聚会，享受团队在一起滑雪的每一分钟，雪场因你而欢笑。', partner: 'ISFJ', avoid: 'INTP' },
+                    'ISFJ': { name: '雪地守护者', image: 'https://www.16personalities.com/static/images/personality-types/avatars/isfj-defender.png', desc: '默默守护队友，不为炫技只为陪伴，包里总有备用热宝。', partner: 'ESFJ', avoid: 'ENTP' },
+                    'ESTP': { name: '黑道暴走族', image: 'https://www.16personalities.com/static/images/personality-types/avatars/estp-entrepreneur.png', desc: '哪里陡滑哪里。行动派，享受肾上腺素，摔倒了拍拍雪继续干。', partner: 'ISTP', avoid: 'INFJ' },
+                    'ISTP': { name: '硬核技师', image: 'https://www.16personalities.com/static/images/personality-types/avatars/istp-virtuoso.png', desc: '极度精准。通过物理学而非热情来解构高山，每一次刻滑都是逻辑计算。', partner: 'ESTP', avoid: 'ESFJ' },
+                    'ESFP': { name: '表演家', image: 'https://www.16personalities.com/static/images/personality-types/avatars/esfp-entertainer.png', desc: '拥有极强的生命力，每一个弯道都要展现最璀璨的自我。', partner: 'ISFP', avoid: 'INTJ' },
+                    'ISFP': { name: '粉雪诗人', image: 'https://www.16personalities.com/static/images/personality-types/avatars/isfp-adventurer.png', desc: '追求艺术感与自我表达。高山是画纸，雪板是笔触，对雪质有敏锐感官。', partner: 'ESFP', avoid: 'ENTJ' },
+                    'ENFP': { name: '逐光者', image: 'https://www.16personalities.com/static/images/personality-types/avatars/enfp-campaigner.png', desc: '你滑行的不是雪，是灵感。在漫山遍野中寻找自由流向。', partner: 'INFJ', avoid: 'ESTJ' },
+                    'INFP': { name: '筑梦师', image: 'https://www.16personalities.com/static/images/personality-types/avatars/infp-mediator.png', desc: '独自滑行时的空灵让你沉醉。在静谧雪景中进行深度内心对话。', partner: 'ENFP', avoid: 'ESTP' },
+                    'ENFJ': { name: '热血领队', image: 'https://www.16personalities.com/static/images/personality-types/avatars/enfj-protagonist.png', desc: '天生的团队灵魂。擅长鼓励队友突破自我，规划完美滑雪行程。', partner: 'INFJ', avoid: 'ISTP' },
+                    'INFJ': { name: '冰山智者', image: 'https://www.16personalities.com/static/images/personality-types/avatars/infj-advocate.png', desc: '滑行是与自然的深度对话。追求精神层面的共鸣。', partner: 'ENFJ', avoid: 'ESTP' },
+                    'ENTJ': { name: '全能地形大师', image: 'https://www.16personalities.com/static/images/personality-types/avatars/entj-commander.png', desc: '雪场的征服者。大山、公园、蘑菇地，没有你拿不下的地形。', partner: 'INTJ', avoid: 'ISFP' },
+                    'INTJ': { name: '战略专家', image: 'https://www.16personalities.com/static/images/personality-types/avatars/intj-architect.png', desc: '追求绝对掌控与冷酷效率的战略美学，穿板前已在脑中建模。', partner: 'ENTJ', avoid: 'ESFP' },
+                    'ENTP': { name: '整活专家', image: 'https://www.16personalities.com/static/images/personality-types/avatars/entp-debater.png', desc: '常规雪道令你乏味。总在寻找新玩法，用动作挑战传统。', partner: 'INTP', avoid: 'ISFJ' },
+                    'INTP': { name: '雪场理论家', image: 'https://www.16personalities.com/static/images/personality-types/avatars/intp-logician.png', desc: '痴迷于分析滑行背后的物理原理和器械参数，而非单纯滑行。', partner: 'ENTP', avoid: 'ESFJ' }
+                };
+
+                const questions = [
+                    { text: '缆车上的社交态度? (LIFT)', options: [{label:'主动开启话题并结交雪友', type:'E'}, {label:'享受独处的静谧时刻', type:'I'}] },
+                    { text: '滑雪后社交 (AFTER-PARTY)?', options: [{label:'聚餐狂欢，释放能量', type:'E'}, {label:'回房休整，回看视频', type:'I'}] },
+                    { text: '面对公园练大招的滑手?', options: [{label:'大声欢呼并尝试加入', type:'E'}, {label:'默默观察其发力细节', type:'I'}] },
+                    { text: '影像记录的偏好?', options: [{label:'合影居多，记录社交瞬间', type:'E'}, {label:'主观视角或独行剪影', type:'I'}] },
+                    { text: '对于“包场”雪道的感受?', options: [{label:'感到动力略显不足', type:'E'}, {label:'极度舒适与专注', type:'I'}] },
+                    { text: '遭遇瓶颈时的选择?', options: [{label:'寻求教练指导或雪友建议', type:'E'}, {label:'拆解教学视频自主领悟', type:'I'}] },
+                    { text: '喜欢的滑行规模?', options: [{label:'大部队追逐拍摄', type:'E'}, {label:'单人自由切入雪道', type:'I'}] },
+                    { text: '分享动态的驱动力?', options: [{label:'寻找圈内互动与共鸣', type:'E'}, {label:'记录个人滑行状态的迭代', type:'I'}] },
+                    { text: '对雪板的第一感官?', options: [{label:'关注硬度参数与材质', type:'S'}, {label:'关注板面设计的精神内核', type:'N'}] },
+                    { text: '林间野雪的路线选择?', options: [{label:'观察树距与现存轨迹', type:'S'}, {label:'通过直觉预判潜在流动感', type:'N'}] },
+                    { text: '学习新动作的逻辑?', options: [{label:'拆解具体的物理力矩', type:'S'}, {label:'建立某种韵律的心理想象', type:'N'}] },
+                    { text: '难忘滑行的描述方式?', options: [{label:'精确的温度、雪质与里程', type:'S'}, {label:'超然物外的流动心境', type:'N'}] },
+                    { text: '应对冰面地形?', options: [{label:'调整立刃角度与技术细节', type:'S'}, {label:'将其想象为某种节奏挑战', type:'N'}] },
+                    { text: '对滑雪装备的定义?', options: [{label:'追求性能极限的工具', type:'S'}, {label:'自我表达的视觉语言', type:'N'}] },
+                    { text: '在未知雪道迷航?', options: [{label:'检索地图与编号标识', type:'S'}, {label:'根据山体走向模糊判断', type:'N'}] },
+                    { text: '雪友严重摔倒后的反应?', options: [{label:'进行生物力学损伤评估', type:'T'}, {label:'给予第一时间的心理安抚', type:'F'}] },
+                    { text: '滑雪的底层动机?', options: [{label:'追求技术天花板的突破', type:'T'}, {label:'获得内心的情绪疗愈', type:'F'}] },
+                    { text: '面对负面技术评价?', options: [{label:'只要数据反馈高效即接受', type:'T'}, {label:'会感到沮丧，在意优雅感', type:'F'}] },
+                    { text: '选择俱乐部的基准?', options: [{label:'核心教学资源与实力', type:'T'}, {label:'成员间的温度与包容度', type:'F'}] },
+                    { text: '纠正他人的错误动作?', options: [{label:'直截了当地指出逻辑错误', type:'T'}, {label:'委婉表达，保护对方热情', type:'F'}] },
+                    { text: '面对极限陡坡的心态?', options: [{label:'计算风险比与通过路径', type:'T'}, {label:'沉浸于心跳带来的快感', type:'F'}] },
+                    { text: '关于滑雪安全观?', options: [{label:'一套必须遵守的物理法则', type:'T'}, {label:'一种对他人的爱护与关照', type:'F'}] },
+                    { text: '行李整备风格?', options: [{label:'清单化分类，分毫不差', type:'J'}, {label:'最后一刻随缘打包', type:'P'}] },
+                    { text: '进场后的首要动作?', options: [{label:'确认缆车状态并规划路线', type:'J'}, {label:'随机选择第一部开启的缆车', type:'P'}] },
+                    { text: '滑行时间的管理?', options: [{label:'达成预设的滑行目标', type:'J'}, {label:'随心情决定何时收板休息', type:'P'}] },
+                    { text: '练习新动作的习惯?', options: [{label:'严格执行阶段性训练计划', type:'J'}, {label:'根据当天状态自由练习', type:'P'}] },
+                    { text: '滑雪行程的预订?', options: [{label:'提前一个月锁定细节', type:'J'}, {label:'出发前根据天气临时决断', type:'P'}] },
+                    { text: '应对大雾/突发天气?', options: [{label:'因计划受挫感到懊恼', type:'J'}, {label:'顺势体验未知的感官刺激', type:'P'}] },
+                    { text: '雪板保养的频率?', options: [{label:'周期性进行专业维护', type:'J'}, {label:'感觉速度下降时再处理', type:'P'}] },
+                    { text: '当雪友迟到 30 分钟?', options: [{label:'因浪费高效滑行时间而不悦', type:'J'}, {label:'无所谓，正好刷会手机', type:'P'}] }
+                ];
+
+                const generateQR = () => {
+                    nextTick(() => {
+                        const qrContainer = document.getElementById("qrcode");
+                        if (qrContainer) {
+                            qrContainer.innerHTML = "";
+                            new QRCode(qrContainer, {
+                                text: window.location.href.split('?')[0],
+                                width: 48,
+                                height: 48,
+                                colorDark : "#000000",
+                                colorLight : "#ffffff",
+                                correctLevel : QRCode.CorrectLevel.M
+                            });
+                        }
+                    });
+                };
+
+                const selectOption = (type) => {
+                    scores.value[type]++;
+                    if (currentIndex.value < questions.length - 1) {
+                        currentIndex.value++;
+                    } else {
+                        // 结束检测：如果是之前支付过的，直接看
+                        if (localStorage.getItem('ski_gene_unlocked') === getDynamicCode()) {
+                            step.value = 'result';
+                            generateQR();
+                        } else {
+                            step.value = 'paywall';
+                        }
+                    }
+                };
+
+                const verifyCode = () => {
+                    const dynamicCode = getDynamicCode();
+                    if (unlockCode.value.toUpperCase() === dynamicCode) {
+                        localStorage.setItem('ski_gene_unlocked', dynamicCode);
+                        step.value = 'result';
+                        generateQR();
+                    } else {
+                        alert("解锁码错误或已过期，请查看支付页最新公告");
+                    }
+                };
+
+                const mbtiCode = computed(() => {
+                    let c = "";
+                    c += scores.value.E >= scores.value.I ? "E" : "I";
+                    c += scores.value.S >= scores.value.N ? "S" : "N";
+                    c += scores.value.T >= scores.value.F ? "T" : "F";
+                    c += scores.value.J >= scores.value.P ? "J" : "P";
+                    return c;
+                });
+
+                const resultData = computed(() => personalityMap[mbtiCode.value] || personalityMap['ISTP']);
+
+                return { step, currentIndex, questions, selectOption, mbtiCode, resultData, unlockCode, verifyCode };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
